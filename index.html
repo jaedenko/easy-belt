@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Easy Belt — Custom Timing Belt & Pulley CAD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#12151a;
+  --bg-grid: rgba(52,209,196,0.05);
+  --panel:#1a1f26;
+  --panel2:#1f252d;
+  --border:#2a323c;
+  --text:#eef2f6;
+  --muted:#8592a3;
+  --accent:#f2a53a;
+  --accent-dim:#8a5d22;
+  --teal:#34d1c4;
+  --teal-dim:#1c6b64;
+  --danger:#ef5350;
+  --mono:'JetBrains Mono', monospace;
+  --head:'Rajdhani', sans-serif;
+  --body:'Inter', sans-serif;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px) 0 0/28px 28px,
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px) 0 0/28px 28px,
+    var(--bg);
+  color:var(--text);
+  font-family:var(--body);
+  min-height:100vh;
+}
+.topbar{
+  display:flex;align-items:baseline;gap:16px;
+  padding:22px 28px 14px 28px;
+  border-bottom:1px solid var(--border);
+}
+.brand{
+  font-family:var(--head);font-weight:700;font-size:26px;letter-spacing:2px;
+  display:flex;align-items:center;gap:10px;color:var(--text);
+}
+.brand svg{width:26px;height:26px;flex:none;}
+.brand .b1{fill:none;stroke:var(--accent);stroke-width:2.4;}
+.brand .b2{fill:var(--teal);}
+.tagline{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:0.5px;}
+.tabs{display:flex;gap:2px;padding:0 28px;margin-top:18px;flex-wrap:wrap;}
+.tab{
+  font-family:var(--head);font-weight:600;font-size:15px;letter-spacing:0.5px;
+  background:transparent;border:1px solid var(--border);border-bottom:none;
+  color:var(--muted);padding:10px 22px;cursor:pointer;border-radius:8px 8px 0 0;
+}
+.tab.active{color:var(--text);background:var(--panel);border-color:var(--border);}
+.tabpanel{display:none;padding:0 28px 40px 28px;}
+.tabpanel.active{display:block;}
+.panel{
+  background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:22px;
+}
+h2{font-family:var(--head);font-size:16px;letter-spacing:1px;text-transform:uppercase;color:var(--teal);margin:0 0 16px 0;font-weight:600;}
+h3{font-family:var(--head);font-size:15px;margin:0 0 6px 0;color:var(--text);letter-spacing:0.5px;}
+label{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px 0;font-family:var(--body);}
+input[type=number],input[type=text],select{
+  width:100%;background:var(--panel2);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;border-radius:6px;font-family:var(--mono);font-size:14px;
+}
+input:focus,select:focus{outline:2px solid var(--teal);outline-offset:1px;}
+button{font-family:var(--head);font-weight:600;letter-spacing:0.5px;cursor:pointer;border-radius:6px;border:1px solid var(--border);padding:11px 16px;font-size:14px;}
+button.primary{background:var(--accent);color:#221505;border:none;}
+button.primary:hover{filter:brightness(1.08);}
+button.secondary{background:var(--panel2);color:var(--teal);border:1px solid var(--teal-dim);}
+button.secondary:hover{border-color:var(--teal);}
+button.ghost{background:transparent;color:var(--muted);border:1px solid var(--border);font-family:var(--body);font-weight:500;font-size:12px;padding:6px 10px;}
+.grid2{display:grid;grid-template-columns:1fr 1.2fr;gap:20px;margin-top:20px;}
+.designer-grid{display:grid;grid-template-columns:360px 1fr;gap:20px;margin-top:20px;}
+@media (max-width:900px){.grid2,.designer-grid{grid-template-columns:1fr;}}
+.exportrow{display:flex;gap:10px;margin-top:18px;}
+.exportrow button{flex:1;}
+.viewport{position:relative;padding:0;overflow:hidden;min-height:480px;display:flex;flex-direction:column;}
+.viewport canvas{width:100%;height:480px;display:block;cursor:grab;}
+.viewport canvas:active{cursor:grabbing;}
+.viewhint{position:absolute;bottom:12px;left:16px;font-family:var(--mono);font-size:11px;color:var(--muted);background:rgba(0,0,0,0.4);padding:4px 8px;border-radius:4px;}
+.readout{
+  position:absolute;top:14px;right:14px;background:rgba(18,21,26,0.75);border:1px solid var(--teal-dim);
+  border-radius:8px;padding:10px 14px;font-family:var(--mono);font-size:12px;color:var(--teal);min-width:170px;
+}
+.readout div{display:flex;justify-content:space-between;gap:14px;padding:2px 0;color:var(--text);}
+.readout div span:first-child{color:var(--muted);}
+.corner{position:absolute;width:22px;height:22px;border-color:var(--accent);opacity:0.6;}
+.corner.tl{top:10px;left:10px;border-top:2px solid;border-left:2px solid;}
+.corner.tr{top:10px;right:10px;border-top:2px solid;border-right:2px solid;}
+.corner.bl{bottom:10px;left:10px;border-bottom:2px solid;border-left:2px solid;}
+.corner.br{bottom:10px;right:10px;border-bottom:2px solid;border-right:2px solid;}
+details.advanced{margin-top:16px;border-top:1px dashed var(--border);padding-top:10px;}
+details.advanced summary{cursor:pointer;font-family:var(--head);color:var(--muted);font-size:13px;letter-spacing:0.5px;}
+.stats{margin-top:18px;border:1px solid var(--border);border-radius:8px;overflow:hidden;font-family:var(--mono);font-size:12.5px;}
+.stats .row{display:flex;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--border);}
+.stats .row:last-child{border-bottom:none;}
+.stats .row span:first-child{color:var(--muted);}
+.stats .row span:last-child{color:var(--teal);}
+.warning{margin-top:12px;font-size:12.5px;color:var(--accent);font-family:var(--body);}
+.warning.error{color:var(--danger);}
+.resultwrap{margin-top:20px;display:grid;grid-template-columns:1fr;gap:12px;}
+.resultrow{display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;padding:10px 4px;border-bottom:1px dashed var(--border);}
+.resultcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;}
+@media (max-width:640px){.resultcards{grid-template-columns:1fr;}}
+.resultcard{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px;}
+.resultcard.exact{border-color:var(--teal);}
+.resultcard .count{font-family:var(--head);font-size:26px;color:var(--accent);margin:4px 0;}
+.resultcard p{font-size:12.5px;color:var(--muted);margin:6px 0 12px 0;font-family:var(--mono);}
+.resultcard button{width:100%;}
+.helper{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5;}
+.footnote{margin-top:26px;font-size:11.5px;color:var(--muted);line-height:1.6;border-top:1px solid var(--border);padding-top:14px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 26 26"><circle class="b1" cx="13" cy="13" r="10"/><circle class="b2" cx="13" cy="3.2" r="1.6"/><circle class="b2" cx="13" cy="22.8" r="1.6"/><circle class="b2" cx="21.8" cy="13" r="1.6"/><circle class="b2" cx="4.2" cy="13" r="1.6"/></svg>
+    EASY BELT
+  </div>
+  <div class="tagline">// custom timing belt & pulley CAD — 3D print ready</div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" data-tab="design">Belt Designer</button>
+  <button class="tab" data-tab="pulley">Simple Pulley</button>
+  <button class="tab" data-tab="calc">Length Calculator</button>
+</div>
+
+<!-- BELT DESIGNER -->
+<section id="tab-design" class="tabpanel active">
+  <div class="designer-grid">
+    <div class="panel">
+      <h2>Belt Parameters</h2>
+      <label>Profile</label>
+      <select id="profile"></select>
+      <label>Tooth Count</label>
+      <input type="number" id="teeth" value="60" min="8" max="400" step="1">
+      <label>Belt Width (mm)</label>
+      <input type="number" id="width" value="6" min="1" max="100" step="0.5">
+
+      <details class="advanced">
+        <summary>Advanced — tooth geometry (mm)</summary>
+        <label>Tooth Height</label>
+        <input type="number" id="toothHeight" step="0.01">
+        <label>Tooth Width at Pitch Line</label>
+        <input type="number" id="toothWidth" step="0.01">
+        <label>Back Thickness</label>
+        <input type="number" id="backThickness" step="0.01">
+        <label>Print Fit Offset <span style="color:var(--muted)">(clearance for FDM tolerance)</span></label>
+        <input type="number" id="fitOffset" step="0.01" value="0.10">
+        <div style="margin-top:10px;"><button type="button" id="resetDefaults" class="ghost">Reset to profile defaults</button></div>
+      </details>
+
+      <div class="stats" id="beltStats"></div>
+      <div class="warning" id="warning"></div>
+
+      <label>File Name</label>
+      <input type="text" id="filename" value="easybelt">
+      <div class="exportrow">
+        <button id="exportSTLBtn" class="primary">Export STL</button>
+        <button id="exportDXFBtn" class="secondary">Export DXF</button>
+      </div>
+      <p class="helper">STL is the printable 3D solid. DXF exports the flat 2D sketch (outer circle + tooth profile) on separate layers so you can pull it into Fusion 360 and re-extrude or edit the sketch yourself.</p>
+    </div>
+
+    <div class="panel viewport">
+      <canvas id="viewportBelt"></canvas>
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div class="readout" id="beltReadout"></div>
+      <div class="viewhint">drag to rotate · scroll to zoom</div>
+    </div>
+  </div>
+  <div class="footnote">
+    Tooth profiles here are functional approximations tuned for FDM 3D printing (smooth curved flanks for GT2/HTD/AT-style profiles, straight flanks for MXL/XL/T-style profiles) — not certified industrial spec geometry. Use the Print Fit Offset and Advanced fields to dial in fit for your printer and mating pulley.
+  </div>
+</section>
+
+<!-- SIMPLE PULLEY -->
+<section id="tab-pulley" class="tabpanel">
+  <div class="designer-grid">
+    <div class="panel">
+      <h2>Pulley Parameters</h2>
+      <label>Profile <span style="color:var(--muted)">(matches belt profiles)</span></label>
+      <select id="pProfile"></select>
+      <label>Tooth Count</label>
+      <input type="number" id="pTeeth" value="20" min="8" max="200" step="1">
+      <label>Belt Width / Thickness (mm)</label>
+      <input type="number" id="pWidth" value="6" min="1" max="100" step="0.5">
+      <label>Center Bore Diameter (mm)</label>
+      <input type="number" id="pBore" value="5" min="0" max="100" step="0.1">
+
+      <label>Flanges <span style="color:var(--muted)">(keep the belt tracking on the pulley)</span></label>
+      <select id="pFlangeMode">
+        <option value="none">None</option>
+        <option value="one">One Side</option>
+        <option value="both" selected>Both Sides</option>
+      </select>
+      <label>Flange Outer Diameter (mm)</label>
+      <input type="number" id="pFlangeOD" step="0.5">
+      <label>Flange Thickness (mm, each)</label>
+      <input type="number" id="pFlangeThickness" value="1.5" min="0.4" max="20" step="0.1">
+
+      <details class="advanced">
+        <summary>Advanced — tooth geometry (mm)</summary>
+        <label>Tooth Depth (groove depth)</label>
+        <input type="number" id="pToothHeight" step="0.01">
+        <label>Tooth Width at Pitch Line</label>
+        <input type="number" id="pToothWidth" step="0.01">
+        <label>Fit Clearance Offset <span style="color:var(--muted)">(pulls tooth crest in slightly)</span></label>
+        <input type="number" id="pFitOffset" step="0.01" value="0.10">
+        <div style="margin-top:10px;"><button type="button" id="pResetDefaults" class="ghost">Reset to profile defaults</button></div>
+      </details>
+
+      <div class="stats" id="pulleyStats"></div>
+      <div class="warning" id="pWarning"></div>
+
+      <label>File Name</label>
+      <input type="text" id="pFilename" value="easypulley">
+      <div class="exportrow">
+        <button id="exportPulleySTLBtn" class="primary">Export STL</button>
+      </div>
+      <p class="helper">STL is the printable 3D solid, ready for your slicer.</p>
+    </div>
+
+    <div class="panel viewport">
+      <canvas id="viewportPulley"></canvas>
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div class="readout" id="pulleyReadout"></div>
+      <div class="viewhint">drag to rotate · scroll to zoom</div>
+    </div>
+  </div>
+  <div class="footnote">
+    Pulley pitch diameter uses the same circumference = pitch × teeth relationship as the belt, so a belt and pulley built at the same profile and pitch diameter will mesh correctly. The tooth crest is pulled in slightly by the Fit Clearance Offset to avoid interference with the mating belt's tooth tips — increase it if the belt binds, decrease it if it's loose.
+  </div>
+</section>
+
+<!-- CALCULATOR -->
+<section id="tab-calc" class="tabpanel">
+  <div class="grid2">
+    <div class="panel">
+      <h2>Center Distance → Belt Size</h2>
+      <label>Belt Profile</label>
+      <select id="calcProfile"></select>
+      <label>Center-to-Center Distance (mm)</label>
+      <input type="number" id="calcC2C" value="100" step="0.1" min="1">
+      <label>Pulley 1 — Teeth</label>
+      <input type="number" id="calcN1" value="20" step="1" min="6">
+      <label>Pulley 2 — Teeth</label>
+      <input type="number" id="calcN2" value="20" step="1" min="6">
+      <div class="exportrow"><button id="calcBtn" class="primary">Calculate</button></div>
+      <p class="helper">Uses the standard open-belt length formula from pitch diameters. Gives you the exact tooth count required, plus the closest whole-tooth belt sizes shorter and longer than that, each with the center distance you'd need to actually fit them.</p>
+    </div>
+    <div class="panel" id="calcResultsPanel">
+      <h2>Result</h2>
+      <div id="calcResults"><p class="helper">Enter your setup and hit Calculate.</p></div>
+    </div>
+  </div>
+</section>
+
+<script>
+// ---------- Profile library (shared by belt, pulley, calculator) ----------
+const PROFILES = {
+  GT2:     { name:"GT2 (2mm)",     pitch:2.000, toothHeight:0.75, toothWidth:1.49, backThickness:0.60, style:'curved' },
+  GT2_3:   { name:"GT2-3M (3mm)",  pitch:3.000, toothHeight:1.15, toothWidth:1.76, backThickness:0.75, style:'curved' },
+  HTD3:    { name:"HTD 3mm",       pitch:3.000, toothHeight:1.23, toothWidth:1.76, backThickness:0.80, style:'curved' },
+  HTD5:    { name:"HTD 5mm",       pitch:5.000, toothHeight:2.03, toothWidth:3.05, backThickness:1.20, style:'curved' },
+  AT5:     { name:"AT5",           pitch:5.000, toothHeight:2.10, toothWidth:2.65, backThickness:1.40, style:'curved' },
+  MXL:     { name:"MXL (0.08in)",  pitch:2.032, toothHeight:0.51, toothWidth:1.14, backThickness:0.50, style:'trapezoidal' },
+  XL:      { name:"XL (0.2in)",    pitch:5.080, toothHeight:1.27, toothWidth:2.57, backThickness:0.90, style:'trapezoidal' },
+  T2_5:    { name:"T2.5",          pitch:2.500, toothHeight:0.70, toothWidth:1.50, backThickness:0.70, style:'trapezoidal' },
+  T5:      { name:"T5",            pitch:5.000, toothHeight:1.20, toothWidth:2.65, backThickness:1.20, style:'trapezoidal' },
+};
+
+function populateSelect(sel){
+  sel.innerHTML = '';
+  for(const key in PROFILES){
+    const o = document.createElement('option');
+    o.value = key; o.textContent = `${PROFILES[key].name} — ${PROFILES[key].pitch.toFixed(3)}mm pitch`;
+    sel.appendChild(o);
+  }
+}
+const profileSel = document.getElementById('profile');
+const pProfileSel = document.getElementById('pProfile');
+const calcProfileSel = document.getElementById('calcProfile');
+[profileSel, pProfileSel, calcProfileSel].forEach(populateSelect);
+profileSel.value = 'GT2';
+pProfileSel.value = 'GT2';
+calcProfileSel.value = 'GT2';
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab === 'design') beltVP.resize();
+    if(btn.dataset.tab === 'pulley') pulleyVP.resize();
+  });
+});
+
+// ---------- Shared 3D viewport factory ----------
+function makeViewport(canvas){
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 5000);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1a1a, 0.9));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+  dirLight.position.set(60, 80, 100);
+  scene.add(dirLight);
+  const dirLight2 = new THREE.DirectionalLight(0x88b8ff, 0.35);
+  dirLight2.position.set(-60,-40,-80);
+  scene.add(dirLight2);
+  const group = new THREE.Group();
+  scene.add(group);
+  const state = {rotX:0.55, rotY:0.7, zoom:220, dragging:false, lastX:0, lastY:0};
+
+  canvas.addEventListener('pointerdown', e=>{state.dragging=true; state.lastX=e.clientX; state.lastY=e.clientY; canvas.setPointerCapture(e.pointerId);});
+  window.addEventListener('pointerup', ()=> state.dragging=false);
+  window.addEventListener('pointermove', e=>{
+    if(!state.dragging) return;
+    const dx = e.clientX-state.lastX, dy = e.clientY-state.lastY;
+    state.rotY += dx*0.008; state.rotX += dy*0.008;
+    state.rotX = Math.max(-1.4, Math.min(1.4, state.rotX));
+    state.lastX = e.clientX; state.lastY = e.clientY;
+  });
+  canvas.addEventListener('wheel', e=>{
+    e.preventDefault();
+    state.zoom += e.deltaY*0.12;
+    state.zoom = Math.max(15, Math.min(1200, state.zoom));
+  }, {passive:false});
+
+  function resize(){
+    const w = canvas.clientWidth || canvas.parentElement.clientWidth;
+    const h = canvas.clientHeight || 480;
+    renderer.setSize(w,h,false);
+    camera.aspect = w/h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  function frame(){
+    group.rotation.x = state.rotX;
+    group.rotation.y = state.rotY;
+    camera.position.set(0,0,state.zoom);
+    camera.lookAt(0,0,0);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  return {scene, camera, renderer, group, state, resize, frame};
+}
+
+const beltVP = makeViewport(document.getElementById('viewportBelt'));
+const pulleyVP = makeViewport(document.getElementById('viewportPulley'));
+const material = new THREE.MeshStandardMaterial({color:0x8fa6c2, metalness:0.15, roughness:0.55});
+
+// ---------- Shared helpers ----------
+function sanitizeFilename(name){
+  return (name||'part').trim().replace(/[^a-z0-9_\-]+/gi,'_') || 'part';
+}
+function downloadBlob(content, filename, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function shapePoints2D(pts2D){ return pts2D.map(([a,r]) => new THREE.Vector2(r*Math.cos(a), r*Math.sin(a))); }
+
+// Generic tooth-wave point generator, reused by belt (hole, Rpeak<Rbase) and pulley (crown, Rpeak>Rbase)
+function buildToothWavePoints({teeth, pitch, toothWidth, fitOffset, style, Rbase, Rpeak, widenForFit}){
+  const pitchRadiusRef = pitch*teeth/(2*Math.PI);
+  const pitchAngle = 2*Math.PI/teeth;
+  let toothAngularWidth = (toothWidth + (widenForFit ? 2*fitOffset : 0)) / pitchRadiusRef;
+  let clamped = false;
+  if(toothAngularWidth > pitchAngle*0.85){ toothAngularWidth = pitchAngle*0.85; clamped = true; }
+  const samplesPerTooth = style === 'curved' ? 20 : 12;
+  const landSamples = 5;
+  const pts2D = [];
+  for(let i=0;i<teeth;i++){
+    const center = i*pitchAngle;
+    const tStart = center - toothAngularWidth/2;
+    const tEnd = center + toothAngularWidth/2;
+    for(let s=0;s<=samplesPerTooth;s++){
+      const u = s/samplesPerTooth;
+      const angle = tStart + u*(tEnd-tStart);
+      let r;
+      if(style === 'curved'){
+        r = Rbase + (Rpeak-Rbase)*Math.sin(Math.PI*u);
+      } else {
+        if(u < 0.25) r = Rbase + (Rpeak-Rbase)*(u/0.25);
+        else if(u < 0.75) r = Rpeak;
+        else r = Rpeak - (Rpeak-Rbase)*((u-0.75)/0.25);
+      }
+      pts2D.push([angle, r]);
+    }
+    const nextStart = center + pitchAngle - toothAngularWidth/2;
+    for(let s=1;s<landSamples;s++){
+      const u = s/landSamples;
+      const angle = tEnd + u*(nextStart-tEnd);
+      pts2D.push([angle, Rbase]);
+    }
+  }
+  return {pts2D, clamped};
+}
+function circlePoints(radius, segs=64){
+  const pts=[];
+  for(let i=0;i<segs;i++){ const a=i/segs*Math.PI*2; pts.push(new THREE.Vector2(radius*Math.cos(a), radius*Math.sin(a))); }
+  return pts;
+}
+
+// ==================================================================
+// BELT DESIGNER
+// ==================================================================
+const teethInput = document.getElementById('teeth');
+const widthInput = document.getElementById('width');
+const toothHeightInput = document.getElementById('toothHeight');
+const toothWidthInput = document.getElementById('toothWidth');
+const backThicknessInput = document.getElementById('backThickness');
+const fitOffsetInput = document.getElementById('fitOffset');
+const filenameInput = document.getElementById('filename');
+const warningEl = document.getElementById('warning');
+const statsEl = document.getElementById('beltStats');
+const beltReadoutEl = document.getElementById('beltReadout');
+
+let filenameEdited = false;
+filenameInput.addEventListener('input', ()=> filenameEdited = true);
+
+function applyProfileDefaults(){
+  const p = PROFILES[profileSel.value];
+  toothHeightInput.value = p.toothHeight.toFixed(3);
+  toothWidthInput.value = p.toothWidth.toFixed(3);
+  backThicknessInput.value = p.backThickness.toFixed(3);
+}
+document.getElementById('resetDefaults').addEventListener('click', ()=>{ applyProfileDefaults(); rebuildBelt(); });
+profileSel.addEventListener('change', ()=>{ applyProfileDefaults(); updateFilenameSuggestion(); rebuildBelt(); });
+[teethInput,widthInput,toothHeightInput,toothWidthInput,backThicknessInput,fitOffsetInput].forEach(el=>{
+  el.addEventListener('input', ()=>{ updateFilenameSuggestion(); rebuildBelt(); });
+});
+function updateFilenameSuggestion(){
+  if(filenameEdited) return;
+  filenameInput.value = `easybelt_${profileSel.value}_${teethInput.value}T`;
+}
+applyProfileDefaults();
+updateFilenameSuggestion();
+
+let beltMesh = null;
+let currentBelt = null;
+
+function generateBelt(p){
+  const pitchRadius = p.pitch * p.teeth / (2*Math.PI);
+  const Rout = pitchRadius + p.backThickness;
+  const Rroot = pitchRadius;
+  const Rtip = pitchRadius - p.toothHeight - p.fitOffset;
+  if(Rtip <= pitchRadius*0.02){
+    throw new Error('Tooth height is too large for this tooth count / pitch — the tooth tips would pass through the center. Reduce tooth height or increase tooth count.');
+  }
+  const {pts2D, clamped} = buildToothWavePoints({teeth:p.teeth, pitch:p.pitch, toothWidth:p.toothWidth, fitOffset:p.fitOffset, style:p.style, Rbase:Rroot, Rpeak:Rtip, widenForFit:true});
+  const holeXY = shapePoints2D(pts2D);
+  const outerSegs = Math.max(160, p.teeth*4);
+  const outerXY = circlePoints(Rout, outerSegs);
+
+  const shape = new THREE.Shape(outerXY);
+  const holePath = new THREE.Path(holeXY.slice().reverse());
+  shape.holes.push(holePath);
+
+  const geometry = new THREE.ExtrudeGeometry(shape, {depth:p.width, bevelEnabled:false, curveSegments:1});
+  geometry.translate(0,0,-p.width/2);
+  geometry.computeVertexNormals();
+
+  return {geometry, outerXY, holeXY, Rout, Rroot, Rtip, pitchRadius, clamped};
+}
+
+function readDesignerParams(){
+  const key = profileSel.value;
+  const profile = PROFILES[key];
+  return {
+    key, pitch: profile.pitch, style: profile.style,
+    teeth: Math.max(8, Math.round(parseFloat(teethInput.value)||60)),
+    width: Math.max(0.5, parseFloat(widthInput.value)||6),
+    toothHeight: Math.max(0.05, parseFloat(toothHeightInput.value)||profile.toothHeight),
+    toothWidth: Math.max(0.05, parseFloat(toothWidthInput.value)||profile.toothWidth),
+    backThickness: Math.max(0.1, parseFloat(backThicknessInput.value)||profile.backThickness),
+    fitOffset: parseFloat(fitOffsetInput.value)||0,
+  };
+}
+
+function rebuildBelt(){
+  warningEl.textContent = '';
+  warningEl.classList.remove('error');
+  const p = readDesignerParams();
+  let result;
+  try{ result = generateBelt(p); }
+  catch(err){ warningEl.textContent = err.message; warningEl.classList.add('error'); return; }
+
+  if(p.teeth < 12) warningEl.textContent = 'Low tooth counts (<12) can distort tooth spacing — check the preview closely.';
+  else if(result.clamped) warningEl.textContent = 'Tooth width was too wide for this pitch/tooth-count combo and was clamped to fit.';
+
+  if(beltMesh){ beltVP.group.remove(beltMesh); beltMesh.geometry.dispose(); }
+  beltMesh = new THREE.Mesh(result.geometry, material);
+  beltVP.group.add(beltMesh);
+  beltVP.state.zoom = Math.max(60, result.Rout * 3.0);
+
+  currentBelt = { outerXY: result.outerXY, holeXY: result.holeXY, geometry: result.geometry, width: p.width };
+
+  const od = result.Rout*2, id = result.Rtip*2, pd = result.pitchRadius*2;
+  const beltLength = p.pitch * p.teeth;
+  statsEl.innerHTML = `
+    <div class="row"><span>Pitch Diameter</span><span>${pd.toFixed(2)} mm</span></div>
+    <div class="row"><span>Outer Diameter</span><span>${od.toFixed(2)} mm</span></div>
+    <div class="row"><span>Inner (tip) Diameter</span><span>${id.toFixed(2)} mm</span></div>
+    <div class="row"><span>Theoretical Belt Length</span><span>${beltLength.toFixed(2)} mm</span></div>
+  `;
+  beltReadoutEl.innerHTML = `
+    <div><span>PROFILE</span><span>${PROFILES[p.key].name}</span></div>
+    <div><span>TEETH</span><span>${p.teeth}</span></div>
+    <div><span>WIDTH</span><span>${p.width} mm</span></div>
+    <div><span>OD</span><span>${od.toFixed(1)} mm</span></div>
+  `;
+}
+
+// ---------- STL export (shared, accepts one or many geometries) ----------
+function geometriesToSTL(geometries, name){
+  let out = `solid ${name}\n`;
+  for(const geometry of geometries){
+    const geo = geometry.index ? geometry.toNonIndexed() : geometry;
+    const pos = geo.attributes.position;
+    for(let i=0;i<pos.count;i+=3){
+      const ax=pos.getX(i), ay=pos.getY(i), az=pos.getZ(i);
+      const bx=pos.getX(i+1), by=pos.getY(i+1), bz=pos.getZ(i+1);
+      const cx=pos.getX(i+2), cy=pos.getY(i+2), cz=pos.getZ(i+2);
+      const ux=bx-ax, uy=by-ay, uz=bz-az;
+      const vx=cx-ax, vy=cy-ay, vz=cz-az;
+      let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+      const len=Math.hypot(nx,ny,nz)||1;
+      nx/=len; ny/=len; nz/=len;
+      out += ` facet normal ${nx.toFixed(6)} ${ny.toFixed(6)} ${nz.toFixed(6)}\n`;
+      out += `  outer loop\n`;
+      out += `   vertex ${ax.toFixed(6)} ${ay.toFixed(6)} ${az.toFixed(6)}\n`;
+      out += `   vertex ${bx.toFixed(6)} ${by.toFixed(6)} ${bz.toFixed(6)}\n`;
+      out += `   vertex ${cx.toFixed(6)} ${cy.toFixed(6)} ${cz.toFixed(6)}\n`;
+      out += `  endloop\n endfacet\n`;
+    }
+  }
+  out += `endsolid ${name}\n`;
+  return out;
+}
+
+
+document.getElementById('exportSTLBtn').addEventListener('click', ()=>{
+  if(!beltMesh) return;
+  const name = sanitizeFilename(filenameInput.value);
+  downloadBlob(geometriesToSTL([beltMesh.geometry], name), name+'.stl', 'model/stl');
+});
+
+function lwpolyline(pts, layer){
+  let s = `0\nLWPOLYLINE\n8\n${layer}\n90\n${pts.length}\n70\n1\n`;
+  for(const p of pts){ s += `10\n${p.x.toFixed(4)}\n20\n${p.y.toFixed(4)}\n`; }
+  return s;
+}
+function generateDXF(outer, hole){
+  let s = `0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n`;
+  s += lwpolyline(outer, 'OUTER');
+  s += lwpolyline(hole, 'TEETH');
+  s += `0\nENDSEC\n0\nEOF\n`;
+  return s;
+}
+document.getElementById('exportDXFBtn').addEventListener('click', ()=>{
+  if(!currentBelt) return;
+  const name = sanitizeFilename(filenameInput.value);
+  downloadBlob(generateDXF(currentBelt.outerXY, currentBelt.holeXY), name+'.dxf', 'application/dxf');
+});
+
+// ==================================================================
+// SIMPLE PULLEY
+// ==================================================================
+const pTeethInput = document.getElementById('pTeeth');
+const pWidthInput = document.getElementById('pWidth');
+const pBoreInput = document.getElementById('pBore');
+const pFlangeModeInput = document.getElementById('pFlangeMode');
+const pFlangeODInput = document.getElementById('pFlangeOD');
+const pFlangeThicknessInput = document.getElementById('pFlangeThickness');
+const pToothHeightInput = document.getElementById('pToothHeight');
+const pToothWidthInput = document.getElementById('pToothWidth');
+const pFitOffsetInput = document.getElementById('pFitOffset');
+const pFilenameInput = document.getElementById('pFilename');
+const pWarningEl = document.getElementById('pWarning');
+const pStatsEl = document.getElementById('pulleyStats');
+const pulleyReadoutEl = document.getElementById('pulleyReadout');
+
+let pFilenameEdited = false, pFlangeODEdited = false;
+pFilenameInput.addEventListener('input', ()=> pFilenameEdited = true);
+pFlangeODInput.addEventListener('input', ()=> pFlangeODEdited = true);
+
+function applyPulleyProfileDefaults(){
+  const p = PROFILES[pProfileSel.value];
+  pToothHeightInput.value = p.toothHeight.toFixed(3);
+  pToothWidthInput.value = p.toothWidth.toFixed(3);
+}
+function updatePulleyFlangeODSuggestion(){
+  if(pFlangeODEdited) return;
+  const p = PROFILES[pProfileSel.value];
+  const teeth = Math.max(8, Math.round(parseFloat(pTeethInput.value)||20));
+  const pitchDia = p.pitch*teeth/Math.PI;
+  pFlangeODInput.value = (pitchDia + 6).toFixed(1);
+}
+function updatePulleyFilenameSuggestion(){
+  if(pFilenameEdited) return;
+  pFilenameInput.value = `easypulley_${pProfileSel.value}_${pTeethInput.value}T`;
+}
+document.getElementById('pResetDefaults').addEventListener('click', ()=>{ applyPulleyProfileDefaults(); rebuildPulley(); });
+pProfileSel.addEventListener('change', ()=>{ applyPulleyProfileDefaults(); updatePulleyFlangeODSuggestion(); updatePulleyFilenameSuggestion(); rebuildPulley(); });
+[pTeethInput,pWidthInput,pBoreInput,pFlangeModeInput,pFlangeODInput,pFlangeThicknessInput,pToothHeightInput,pToothWidthInput,pFitOffsetInput].forEach(el=>{
+  el.addEventListener('input', ()=>{ updatePulleyFlangeODSuggestion(); updatePulleyFilenameSuggestion(); rebuildPulley(); });
+});
+applyPulleyProfileDefaults();
+updatePulleyFlangeODSuggestion();
+updatePulleyFilenameSuggestion();
+
+let pulleyMeshes = [];
+let currentPulley = null;
+
+function generatePulley(p){
+  const pitchRadius = p.pitch * p.teeth / (2*Math.PI);
+  const Rtip = pitchRadius - p.fitOffset;
+  const Rroot = Rtip - p.toothHeight;
+  const boreR = p.bore/2;
+  if(Rroot <= boreR + 0.5){
+    throw new Error('Bore is too large for this tooth count / pitch / tooth depth — increase tooth count, reduce bore, or reduce tooth depth.');
+  }
+  const {pts2D, clamped} = buildToothWavePoints({teeth:p.teeth, pitch:p.pitch, toothWidth:p.toothWidth, fitOffset:p.fitOffset, style:p.style, Rbase:Rroot, Rpeak:Rtip, widenForFit:false});
+  const crownXY = shapePoints2D(pts2D);
+  const shape = new THREE.Shape(crownXY);
+  if(boreR > 0.3){ shape.holes.push(new THREE.Path(circlePoints(boreR,64).slice().reverse())); }
+
+  const bodyGeom = new THREE.ExtrudeGeometry(shape, {depth:p.width, bevelEnabled:false, curveSegments:1});
+  bodyGeom.translate(0,0,-p.width/2);
+  bodyGeom.computeVertexNormals();
+  const geoms = [bodyGeom];
+
+  let flangeOuterR = null;
+  if(p.flangeMode !== 'none'){
+    flangeOuterR = Math.max(p.flangeOD/2, Rtip+1.5);
+    const fShape = new THREE.Shape(circlePoints(flangeOuterR,96));
+    if(boreR > 0.3){ fShape.holes.push(new THREE.Path(circlePoints(boreR,64).slice().reverse())); }
+
+    const backGeom = new THREE.ExtrudeGeometry(fShape, {depth:p.flangeThickness, bevelEnabled:false, curveSegments:1});
+    backGeom.translate(0,0,-(p.width/2+p.flangeThickness));
+    backGeom.computeVertexNormals();
+    geoms.push(backGeom);
+
+    if(p.flangeMode === 'both'){
+      const frontGeom = new THREE.ExtrudeGeometry(fShape, {depth:p.flangeThickness, bevelEnabled:false, curveSegments:1});
+      frontGeom.translate(0,0,p.width/2);
+      frontGeom.computeVertexNormals();
+      geoms.push(frontGeom);
+    }
+  }
+  return {geoms, Rtip, Rroot, pitchRadius, boreR, flangeOuterR, clamped};
+}
+
+function readPulleyParams(){
+  const key = pProfileSel.value;
+  const profile = PROFILES[key];
+  return {
+    key, pitch: profile.pitch, style: profile.style,
+    teeth: Math.max(8, Math.round(parseFloat(pTeethInput.value)||20)),
+    width: Math.max(0.5, parseFloat(pWidthInput.value)||6),
+    bore: Math.max(0, parseFloat(pBoreInput.value)||0),
+    flangeMode: pFlangeModeInput.value,
+    flangeOD: Math.max(1, parseFloat(pFlangeODInput.value)||20),
+    flangeThickness: Math.max(0.2, parseFloat(pFlangeThicknessInput.value)||1.5),
+    toothHeight: Math.max(0.05, parseFloat(pToothHeightInput.value)||profile.toothHeight),
+    toothWidth: Math.max(0.05, parseFloat(pToothWidthInput.value)||profile.toothWidth),
+    fitOffset: parseFloat(pFitOffsetInput.value)||0,
+  };
+}
+
+function rebuildPulley(){
+  pWarningEl.textContent = '';
+  pWarningEl.classList.remove('error');
+  const p = readPulleyParams();
+  let result;
+  try{ result = generatePulley(p); }
+  catch(err){ pWarningEl.textContent = err.message; pWarningEl.classList.add('error'); return; }
+
+  if(p.teeth < 10) pWarningEl.textContent = 'Low tooth counts (<10) can distort tooth spacing — check the preview closely.';
+  else if(result.clamped) pWarningEl.textContent = 'Tooth width was too wide for this pitch/tooth-count combo and was clamped to fit.';
+
+  pulleyMeshes.forEach(m=>{ pulleyVP.group.remove(m); m.geometry.dispose(); });
+  pulleyMeshes = result.geoms.map(g => { const m = new THREE.Mesh(g, material); pulleyVP.group.add(m); return m; });
+  const outerMost = result.flangeOuterR || result.Rtip;
+  pulleyVP.state.zoom = Math.max(60, outerMost * 3.2);
+
+  currentPulley = { geoms: result.geoms };
+
+  const od = result.Rtip*2, rootD = result.Rroot*2, pd = result.pitchRadius*2;
+  const overallWidth = p.width + (p.flangeMode==='none' ? 0 : (p.flangeMode==='both' ? 2*p.flangeThickness : p.flangeThickness));
+  pStatsEl.innerHTML = `
+    <div class="row"><span>Pitch Diameter</span><span>${pd.toFixed(2)} mm</span></div>
+    <div class="row"><span>Outer (tooth) Diameter</span><span>${od.toFixed(2)} mm</span></div>
+    <div class="row"><span>Root Diameter</span><span>${rootD.toFixed(2)} mm</span></div>
+    <div class="row"><span>Bore Diameter</span><span>${(result.boreR*2).toFixed(2)} mm</span></div>
+    <div class="row"><span>Overall Width</span><span>${overallWidth.toFixed(2)} mm</span></div>
+  `;
+  pulleyReadoutEl.innerHTML = `
+    <div><span>PROFILE</span><span>${PROFILES[p.key].name}</span></div>
+    <div><span>TEETH</span><span>${p.teeth}</span></div>
+    <div><span>BORE</span><span>${p.bore} mm</span></div>
+    <div><span>OD</span><span>${od.toFixed(1)} mm</span></div>
+  `;
+}
+
+document.getElementById('exportPulleySTLBtn').addEventListener('click', ()=>{
+  if(!currentPulley) return;
+  const name = sanitizeFilename(pFilenameInput.value);
+  downloadBlob(geometriesToSTL(currentPulley.geoms, name), name+'.stl', 'model/stl');
+});
+
+// ==================================================================
+// LENGTH CALCULATOR
+// ==================================================================
+function solveCenterDistance(Ntarget, pitch, D1, D2){
+  const K = Ntarget*pitch - Math.PI*(D1+D2)/2;
+  const disc = K*K - 2*Math.pow(D2-D1,2);
+  if(K<=0 || disc<0) return null;
+  return (K + Math.sqrt(disc))/4;
+}
+function calcBeltLength(){
+  const key = calcProfileSel.value;
+  const pitch = PROFILES[key].pitch;
+  const C = parseFloat(document.getElementById('calcC2C').value);
+  const N1 = parseInt(document.getElementById('calcN1').value);
+  const N2 = parseInt(document.getElementById('calcN2').value);
+  const resultsEl = document.getElementById('calcResults');
+  if(!C || C<=0 || !N1 || !N2 || N1<6 || N2<6){
+    resultsEl.innerHTML = '<p class="helper" style="color:var(--danger)">Enter a valid center distance (>0mm) and pulley tooth counts (6+ each).</p>';
+    return;
+  }
+  const D1 = N1*pitch/Math.PI, D2 = N2*pitch/Math.PI;
+  const L = 2*C + (Math.PI*(D1+D2))/2 + Math.pow(D2-D1,2)/(4*C);
+  const exact = L/pitch;
+  const shorter = Math.floor(exact);
+  const longer = Math.ceil(exact);
+
+  let html = `<div class="resultrow"><span>Exact teeth needed</span><span>${exact.toFixed(3)} teeth (${L.toFixed(2)} mm)</span></div>`;
+
+  if(shorter === longer){
+    html += `<div class="resultwrap"><div class="resultcard exact">
+      <h3>Exact Fit</h3>
+      <div class="count">${shorter} teeth</div>
+      <p>Center distance stays at ${C.toFixed(2)} mm.</p>
+      <button class="secondary useBtn" data-teeth="${shorter}" data-profile="${key}">Use in Designer</button>
+    </div></div>`;
+  } else {
+    const cShort = solveCenterDistance(shorter, pitch, D1, D2);
+    const cLong = solveCenterDistance(longer, pitch, D1, D2);
+    html += `<div class="resultcards">
+      <div class="resultcard">
+        <h3>Closest Shorter</h3>
+        <div class="count">${shorter} teeth</div>
+        <p>${cShort!==null
+            ? `Move pulleys to ${cShort.toFixed(2)} mm C2C (${cShort-C>=0?'+':''}${(cShort-C).toFixed(2)} mm)`
+            : 'Not achievable — pulleys would need to overlap. Try a larger center distance.'}</p>
+        <button class="secondary useBtn" data-teeth="${shorter}" data-profile="${key}">Use in Designer</button>
+      </div>
+      <div class="resultcard">
+        <h3>Closest Longer</h3>
+        <div class="count">${longer} teeth</div>
+        <p>${cLong!==null
+            ? `Move pulleys to ${cLong.toFixed(2)} mm C2C (${cLong-C>=0?'+':''}${(cLong-C).toFixed(2)} mm)`
+            : 'Not achievable at this center distance.'}</p>
+        <button class="secondary useBtn" data-teeth="${longer}" data-profile="${key}">Use in Designer</button>
+      </div>
+    </div>`;
+  }
+  resultsEl.innerHTML = html;
+}
+document.getElementById('calcBtn').addEventListener('click', calcBeltLength);
+document.getElementById('calcResults').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.useBtn');
+  if(!btn) return;
+  profileSel.value = btn.dataset.profile;
+  applyProfileDefaults();
+  teethInput.value = btn.dataset.teeth;
+  filenameEdited = false;
+  updateFilenameSuggestion();
+  document.querySelector('.tab[data-tab="design"]').click();
+  rebuildBelt();
+});
+
+// ---------- Init ----------
+beltVP.resize();
+pulleyVP.resize();
+rebuildBelt();
+rebuildPulley();
+beltVP.frame();
+pulleyVP.frame();
+</script>
+</body>
+</html>
