@@ -4,9 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Easy Belt — Custom Timing Belt & Pulley CAD</title>
+<meta name="description" content="Design custom timing belts and pulleys and export the CAD, free in your browser.">
+<link rel="canonical" href="https://easy-belt.vercel.app/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:title" content="Easy Belt — Custom Timing Belt & Pulley CAD">
+<meta property="og:description" content="Design custom timing belts and pulleys and export the CAD, free in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://easy-belt.vercel.app/">
+<meta property="og:image" content="https://easy-belt.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu" crossorigin="anonymous"></script>
 <style>
 :root{
   --bg:#12151a;
@@ -139,11 +149,11 @@ details.advanced summary{cursor:pointer;font-family:var(--head);color:var(--mute
     <div class="panel">
       <h2>Belt Parameters</h2>
       <label>Profile</label>
-      <select id="profile"></select>
+      <select id="profile" aria-label="Belt profile"></select>
       <label>Tooth Count</label>
-      <input type="number" id="teeth" value="60" min="8" max="400" step="1">
+      <input type="number" id="teeth" aria-label="Tooth count" value="60" min="8" max="400" step="1">
       <label>Belt Width (mm)</label>
-      <input type="number" id="width" value="6" min="1" max="100" step="0.5">
+      <input type="number" id="width" aria-label="Belt width in mm" value="6" min="1" max="100" step="0.5">
 
       <details class="advanced">
         <summary>Advanced — tooth geometry (mm)</summary>
@@ -162,7 +172,7 @@ details.advanced summary{cursor:pointer;font-family:var(--head);color:var(--mute
       <div class="warning" id="warning"></div>
 
       <label>File Name</label>
-      <input type="text" id="filename" value="easybelt">
+      <input type="text" id="filename" aria-label="File name" value="easybelt">
       <div class="exportrow">
         <button id="exportSTLBtn" class="primary">Export STL</button>
         <button id="exportDXFBtn" class="secondary">Export DXF</button>
@@ -805,5 +815,6 @@ rebuildPulley();
 beltVP.frame();
 pulleyVP.frame();
 </script>
+<p id="legal" style="margin:0;padding:12px 16px;text-align:center;font:13px/2 system-ui,sans-serif;position:relative"><a href="/privacy.html" style="color:inherit;margin:0 10px">Privacy</a><a href="/terms.html" style="color:inherit;margin:0 10px">Terms</a><a href="mailto:osoazulengineering@gmail.com" style="color:inherit;margin:0 10px">Contact</a></p>
 </body>
 </html>
